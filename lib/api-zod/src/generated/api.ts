@@ -14,3 +14,41 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Uses AI to generate a professional grant proposal
+ * @summary Generate a grant proposal
+ */
+export const GenerateGrantProposalBody = zod.object({
+  funding: zod.string().describe("Description of the funding opportunity"),
+  researcher: zod.string().describe("Researcher profile and background"),
+  idea: zod.string().describe("The project idea to be funded"),
+});
+
+export const GenerateGrantProposalResponse = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  abstract: zod.string(),
+  objectives: zod.string(),
+  methodology: zod.string(),
+  budget: zod.string(),
+  timeline: zod.string(),
+  alignment: zod.string(),
+  impact: zod.string(),
+  fullText: zod.string(),
+  createdAt: zod.string(),
+});
+
+/**
+ * Returns previously generated grant proposals
+ * @summary List grant proposal history
+ */
+export const ListGrantHistoryResponseItem = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  funding: zod.string(),
+  researcher: zod.string(),
+  idea: zod.string(),
+  createdAt: zod.string(),
+});
+export const ListGrantHistoryResponse = zod.array(ListGrantHistoryResponseItem);

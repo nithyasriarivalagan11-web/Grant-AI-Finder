@@ -6,4 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./errorResponse";
+export * from "./generateGrantProposalBody";
+export * from "./grantHistoryItem";
+export * from "./grantProposal";
 export * from "./healthStatus";

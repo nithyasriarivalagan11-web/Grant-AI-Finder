@@ -8,3 +8,39 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface GenerateGrantProposalBody {
+  /** Description of the funding opportunity */
+  funding: string;
+  /** Researcher profile and background */
+  researcher: string;
+  /** The project idea to be funded */
+  idea: string;
+}
+
+export interface GrantProposal {
+  id: number;
+  title: string;
+  abstract: string;
+  objectives: string;
+  methodology: string;
+  budget: string;
+  timeline: string;
+  alignment: string;
+  impact: string;
+  fullText: string;
+  createdAt: string;
+}
+
+export interface GrantHistoryItem {
+  id: number;
+  title: string;
+  funding: string;
+  researcher: string;
+  idea: string;
+  createdAt: string;
+}
+
+export interface ErrorResponse {
+  error: string;
+}

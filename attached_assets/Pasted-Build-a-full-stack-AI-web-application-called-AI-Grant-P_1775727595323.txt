@@ -1,0 +1,98 @@
+Build a full-stack AI web application called "AI Grant Proposal Generator".
+
+Goal:
+Create a system that generates professional grant proposals aligned with funding agency priorities.
+
+Features Required:
+
+1. User Interface:
+
+* Clean and modern UI
+* Input fields:
+
+  * Funding Opportunity (text area)
+  * Researcher Profile (text area)
+  * Project Idea (text area)
+* A "Generate Proposal" button
+* Display generated proposal in a formatted way
+* Add a "Download Proposal" button
+
+2. Backend:
+
+* Use Python with FastAPI
+* Create an API endpoint: POST /generate
+* Accept JSON input: funding, researcher, idea
+* Process input and send it to an AI model
+
+3. AI Integration:
+
+* Use Google Gemini API (gemini-1.5-flash)
+* Read API key from .env file
+* Generate structured output with:
+
+  * Title
+  * Abstract
+  * Objectives
+  * Methodology
+  * Budget Breakdown (table)
+  * Timeline (phases)
+  * Alignment with funding priorities
+  * Expected Impact
+
+4. Prompt Engineering:
+   Use this prompt:
+
+"You are an expert grant proposal writer.
+
+Analyze the following:
+Funding Opportunity:
+{funding}
+
+Researcher Profile:
+{researcher}
+
+Project Idea:
+{idea}
+
+Generate a professional grant proposal including:
+
+1. Title
+2. Abstract
+3. Objectives
+4. Methodology
+5. Budget Breakdown (table format)
+6. Timeline (phases)
+7. Alignment with funding agency priorities
+8. Expected Impact
+
+Make it formal, detailed, and submission-ready."
+
+5. Tech Stack:
+
+* Frontend: Streamlit (or simple React if possible)
+* Backend: FastAPI
+* AI: Google Gemini API
+* Environment variables using python-dotenv
+
+6. Extra Features (important for hackathon):
+
+* Add loading spinner while generating
+* Handle errors gracefully
+* Clean formatting using markdown
+* Optional: Export as PDF
+
+7. Project Structure:
+
+* main.py (FastAPI backend)
+* app.py (frontend)
+* .env (API key)
+* requirements.txt
+
+8. Instructions:
+
+* Include setup steps
+* Include commands to run backend and frontend
+* Ensure the app works locally without errors
+
+Output:
+Generate complete working code for all files.

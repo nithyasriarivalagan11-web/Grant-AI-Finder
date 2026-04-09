@@ -5,18 +5,27 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  ErrorResponse,
+  GenerateGrantProposalBody,
+  GrantHistoryItem,
+  GrantProposal,
+  HealthStatus,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -92,6 +101,170 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Uses AI to generate a professional grant proposal
+ * @summary Generate a grant proposal
+ */
+export const getGenerateGrantProposalUrl = () => {
+  return `/api/grants/generate`;
+};
+
+export const generateGrantProposal = async (
+  generateGrantProposalBody: GenerateGrantProposalBody,
+  options?: RequestInit,
+): Promise<GrantProposal> => {
+  return customFetch<GrantProposal>(getGenerateGrantProposalUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(generateGrantProposalBody),
+  });
+};
+
+export const getGenerateGrantProposalMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateGrantProposal>>,
+    TError,
+    { data: BodyType<GenerateGrantProposalBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateGrantProposal>>,
+  TError,
+  { data: BodyType<GenerateGrantProposalBody> },
+  TContext
+> => {
+  const mutationKey = ["generateGrantProposal"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateGrantProposal>>,
+    { data: BodyType<GenerateGrantProposalBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateGrantProposal(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateGrantProposalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateGrantProposal>>
+>;
+export type GenerateGrantProposalMutationBody =
+  BodyType<GenerateGrantProposalBody>;
+export type GenerateGrantProposalMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Generate a grant proposal
+ */
+export const useGenerateGrantProposal = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateGrantProposal>>,
+    TError,
+    { data: BodyType<GenerateGrantProposalBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateGrantProposal>>,
+  TError,
+  { data: BodyType<GenerateGrantProposalBody> },
+  TContext
+> => {
+  return useMutation(getGenerateGrantProposalMutationOptions(options));
+};
+
+/**
+ * Returns previously generated grant proposals
+ * @summary List grant proposal history
+ */
+export const getListGrantHistoryUrl = () => {
+  return `/api/grants/history`;
+};
+
+export const listGrantHistory = async (
+  options?: RequestInit,
+): Promise<GrantHistoryItem[]> => {
+  return customFetch<GrantHistoryItem[]>(getListGrantHistoryUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListGrantHistoryQueryKey = () => {
+  return [`/api/grants/history`] as const;
+};
+
+export const getListGrantHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof listGrantHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listGrantHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListGrantHistoryQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listGrantHistory>>
+  > = ({ signal }) => listGrantHistory({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listGrantHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListGrantHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listGrantHistory>>
+>;
+export type ListGrantHistoryQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List grant proposal history
+ */
+
+export function useListGrantHistory<
+  TData = Awaited<ReturnType<typeof listGrantHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listGrantHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListGrantHistoryQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

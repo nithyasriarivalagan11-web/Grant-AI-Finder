@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: grants
+    description: Grant proposal operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,52 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /grants/generate:
+    post:
+      operationId: generateGrantProposal
+      tags: [grants]
+      summary: Generate a grant proposal
+      description: Uses AI to generate a professional grant proposal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateGrantProposalBody"
+      responses:
+        "200":
+          description: Generated grant proposal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrantProposal"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /grants/history:
+    get:
+      operationId: listGrantHistory
+      tags: [grants]
+      summary: List grant proposal history
+      description: Returns previously generated grant proposals
+      responses:
+        "200":
+          description: List of past proposals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GrantHistoryItem"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +81,85 @@ components:
           type: string
       required:
         - status
-
+    GenerateGrantProposalBody:
+      type: object
+      properties:
+        funding:
+          type: string
+          description: Description of the funding opportunity
+        researcher:
+          type: string
+          description: Researcher profile and background
+        idea:
+          type: string
+          description: The project idea to be funded
+      required:
+        - funding
+        - researcher
+        - idea
+    GrantProposal:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        abstract:
+          type: string
+        objectives:
+          type: string
+        methodology:
+          type: string
+        budget:
+          type: string
+        timeline:
+          type: string
+        alignment:
+          type: string
+        impact:
+          type: string
+        fullText:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - abstract
+        - objectives
+        - methodology
+        - budget
+        - timeline
+        - alignment
+        - impact
+        - fullText
+        - createdAt
+    GrantHistoryItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        funding:
+          type: string
+        researcher:
+          type: string
+        idea:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - funding
+        - researcher
+        - idea
+        - createdAt
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
