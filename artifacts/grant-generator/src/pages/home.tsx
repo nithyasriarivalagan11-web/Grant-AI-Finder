@@ -1,12 +1,18 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useGenerateGrantProposal } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Download, CheckCircle2, ChevronRight, FileText } from "lucide-react";
+import { Loader2, Download, CheckCircle2, ChevronRight, FileText, FileDown } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { MarkdownPreview } from "@/components/markdown-preview";
 import { Separator } from "@/components/ui/separator";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function Home() {
   const { toast } = useToast();
@@ -14,6 +20,8 @@ export function Home() {
   const [funding, setFunding] = useState("");
   const [researcher, setResearcher] = useState("");
   const [idea, setIdea] = useState("");
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,18 +54,97 @@ export function Home() {
     );
   };
 
-  const handleDownload = () => {
+  const handleDownloadMarkdown = () => {
     if (!generateProposal.data?.fullText) return;
-    
+
     const blob = new Blob([generateProposal.data.fullText], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Grant_Proposal_${new Date().toISOString().split('T')[0]}.md`;
+    a.download = `Grant_Proposal_${new Date().toISOString().split("T")[0]}.md`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!generateProposal.data?.fullText || !previewRef.current) return;
+
+    setIsExportingPdf(true);
+    try {
+      const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
+        import("jspdf"),
+        import("html2canvas"),
+      ]);
+
+      const element = previewRef.current;
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        logging: false,
+      });
+
+      const imgData = canvas.toDataURL("image/png");
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
+      });
+
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 15;
+      const contentWidth = pageWidth - margin * 2;
+      const imgHeight = (canvas.height * contentWidth) / canvas.width;
+
+      let yOffset = margin;
+      let remainingHeight = imgHeight;
+      let sourceY = 0;
+
+      while (remainingHeight > 0) {
+        const availableHeight = pageHeight - margin * 2;
+        const sliceHeight = Math.min(remainingHeight, availableHeight);
+        const sourceSliceHeight = (sliceHeight / imgHeight) * canvas.height;
+
+        const sliceCanvas = document.createElement("canvas");
+        sliceCanvas.width = canvas.width;
+        sliceCanvas.height = sourceSliceHeight;
+        const ctx = sliceCanvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(canvas, 0, sourceY, canvas.width, sourceSliceHeight, 0, 0, canvas.width, sourceSliceHeight);
+        }
+
+        const sliceData = sliceCanvas.toDataURL("image/png");
+        pdf.addImage(sliceData, "PNG", margin, yOffset, contentWidth, sliceHeight);
+
+        sourceY += sourceSliceHeight;
+        remainingHeight -= sliceHeight;
+
+        if (remainingHeight > 0) {
+          pdf.addPage();
+          yOffset = margin;
+        }
+      }
+
+      const title = generateProposal.data.title || "Grant_Proposal";
+      const safeTitle = title.replace(/[^a-z0-9]/gi, "_").substring(0, 60);
+      pdf.save(`${safeTitle}_${new Date().toISOString().split("T")[0]}.pdf`);
+
+      toast({
+        title: "PDF Downloaded",
+        description: "Your proposal has been saved as a PDF.",
+      });
+    } catch (err) {
+      toast({
+        title: "PDF Export Failed",
+        description: "Could not generate the PDF. Try the Markdown download instead.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExportingPdf(false);
+    }
   };
 
   return (
@@ -81,17 +168,14 @@ export function Home() {
                 <CardDescription>Target grant, agency, or specific call details</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-2">
-                  <Textarea
-                    id="funding"
-                    placeholder="e.g., NSF CAREER Award, NIH R01, describing the specific call requirements..."
-                    className="min-h-[100px] resize-y"
-                    value={funding}
-                    onChange={(e) => setFunding(e.target.value)}
-                    disabled={generateProposal.isPending}
-                    data-testid="input-funding"
-                  />
-                </div>
+                <Textarea
+                  id="funding"
+                  placeholder="e.g., NSF CAREER Award, NIH R01, describing the specific call requirements..."
+                  className="min-h-[100px] resize-y"
+                  value={funding}
+                  onChange={(e) => setFunding(e.target.value)}
+                  disabled={generateProposal.isPending}
+                />
               </CardContent>
             </Card>
 
@@ -104,17 +188,14 @@ export function Home() {
                 <CardDescription>Your background, previous work, and institution</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-2">
-                  <Textarea
-                    id="researcher"
-                    placeholder="e.g., Assistant Professor at State University with 10 years experience in materials science..."
-                    className="min-h-[100px] resize-y"
-                    value={researcher}
-                    onChange={(e) => setResearcher(e.target.value)}
-                    disabled={generateProposal.isPending}
-                    data-testid="input-researcher"
-                  />
-                </div>
+                <Textarea
+                  id="researcher"
+                  placeholder="e.g., Assistant Professor at State University with 10 years experience in materials science..."
+                  className="min-h-[100px] resize-y"
+                  value={researcher}
+                  onChange={(e) => setResearcher(e.target.value)}
+                  disabled={generateProposal.isPending}
+                />
               </CardContent>
             </Card>
 
@@ -127,25 +208,21 @@ export function Home() {
                 <CardDescription>Core thesis, methodology, and expected impact</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-2">
-                  <Textarea
-                    id="idea"
-                    placeholder="e.g., Developing a novel bio-compatible polymer for targeted drug delivery..."
-                    className="min-h-[120px] resize-y"
-                    value={idea}
-                    onChange={(e) => setIdea(e.target.value)}
-                    disabled={generateProposal.isPending}
-                    data-testid="input-idea"
-                  />
-                </div>
+                <Textarea
+                  id="idea"
+                  placeholder="e.g., Developing a novel bio-compatible polymer for targeted drug delivery..."
+                  className="min-h-[120px] resize-y"
+                  value={idea}
+                  onChange={(e) => setIdea(e.target.value)}
+                  disabled={generateProposal.isPending}
+                />
               </CardContent>
               <CardFooter className="pt-4 border-t bg-muted/20">
-                <Button 
-                  type="submit" 
-                  className="w-full" 
+                <Button
+                  type="submit"
+                  className="w-full"
                   size="lg"
                   disabled={generateProposal.isPending || !funding || !researcher || !idea}
-                  data-testid="button-generate"
                 >
                   {generateProposal.isPending ? (
                     <>
@@ -173,15 +250,33 @@ export function Home() {
                   <CardTitle className="text-lg">Generated Draft</CardTitle>
                 </div>
                 {generateProposal.data && (
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={handleDownload}
-                    data-testid="button-download"
-                  >
-                    <Download className="mr-2 h-4 w-4" />
-                    Download Markdown
-                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" disabled={isExportingPdf}>
+                        {isExportingPdf ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Exporting...
+                          </>
+                        ) : (
+                          <>
+                            <Download className="mr-2 h-4 w-4" />
+                            Download
+                          </>
+                        )}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={handleDownloadPdf}>
+                        <FileDown className="mr-2 h-4 w-4" />
+                        Download as PDF
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={handleDownloadMarkdown}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        Download as Markdown
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
               </div>
             </CardHeader>
@@ -201,11 +296,15 @@ export function Home() {
                   <div className="mb-8">
                     <h2 className="text-2xl font-serif font-bold text-primary mb-2">{generateProposal.data.title}</h2>
                     <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                      <span className="flex items-center"><CheckCircle2 className="h-4 w-4 mr-1 text-green-600" /> AI Draft Complete</span>
+                      <span className="flex items-center">
+                        <CheckCircle2 className="h-4 w-4 mr-1 text-green-600" /> AI Draft Complete
+                      </span>
                     </div>
                   </div>
                   <Separator className="my-6" />
-                  <MarkdownPreview content={generateProposal.data.fullText} />
+                  <div ref={previewRef}>
+                    <MarkdownPreview content={generateProposal.data.fullText} />
+                  </div>
                 </div>
               ) : !generateProposal.isPending ? (
                 <div className="h-full flex flex-col items-center justify-center text-center p-8 text-muted-foreground">
